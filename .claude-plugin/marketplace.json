@@ -1,0 +1,14 @@
+{
+  "name": "winlinux-parity",
+  "owner": {
+    "name": "aymrnlac"
+  },
+  "plugins": [
+    {
+      "name": "winlinux-parity",
+      "source": "./",
+      "description": "Detect Windows vs Linux cross-platform parity traps in git repositories before Linux or Windows CI breaks.",
+      "version": "0.1.0"
+    }
+  ]
+}

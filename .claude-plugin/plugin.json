@@ -1,0 +1,21 @@
+{
+  "name": "winlinux-parity",
+  "version": "0.1.0",
+  "description": "Detect Windows vs Linux cross-platform parity traps in git repositories before CI fails: case collisions, exact-case path mismatches, non-executable or CRLF shebangs, Windows reserved names, MAX_PATH risks, and .gitattributes gaps.",
+  "author": {
+    "name": "aymrnlac"
+  },
+  "homepage": "https://github.com/aymrnlac/winlinux-parity",
+  "repository": "https://github.com/aymrnlac/winlinux-parity",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "agent-skills",
+    "windows",
+    "linux",
+    "cross-platform",
+    "git",
+    "ci",
+    "parity"
+  ]
+}
