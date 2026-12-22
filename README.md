@@ -1,54 +1,50 @@
 # winlinux-parity
 
-A zero-dependency Claude Agent Skill and standalone Python 3.12 CLI that inspects a git index (`git ls-files -s` / `git ls-files --eol`, with an `os.walk` fallback outside git repos) to catch Windows vs Linux cross-platform traps before CI fails.
+Everything works on your Windows laptop. You push to GitHub, Linux CI runs, and suddenly imports fail, a shell script throws `Permission denied`, or bash complains about `\r` line endings.
 
-## What It Catches
+Windows ignores uppercase vs lowercase filenames and doesn't care about Unix execute bits. Linux cares about both. `winlinux-parity` checks your git index directly and catches those mismatches *before* you push, then prints the exact git commands to fix them.
 
-| Check | Severity | Example Trap |
-| --- | --- | --- |
-| Case-fold & Unicode NFC collisions | `ERROR` | `docs/README.md` + `docs/readme.md`, or NFC vs NFD names |
-| Exact-case relative references | `ERROR` | JS/TS `import`/`require`, Python `open()`/`Path()`, Markdown `](./...)`, Dockerfile `COPY`/`ADD`, GitHub Actions `uses:`/`run:` |
-| Non-executable `#!` scripts | `ERROR` | Shebang script committed as mode `100644` instead of `100755` |
-| CRLF `.sh` / shebang files | `ERROR` | `i/crlf` or `\r` in `#!` line (`bad interpreter` on Linux) |
-| Windows-illegal paths | `ERROR` | `CON`/`PRN`/`AUX`/`NUL`/`COM1`-`COM9`/`LPT1`-`LPT9`, trailing `.`/space, `<>:"\|?*` |
-| `MAX_PATH` budget | `ERROR` | Relative path longer than `240 - prefix_len` (default `180` chars) |
-| `.gitattributes` `.sh` EOL policy | `ERROR` / `WARNING` | Contradictory `*.sh ... eol=crlf` (`ERROR`) or missing `*.sh text eol=lf` (`WARNING`) |
+Works as a **Claude Code skill** or a standalone zero-dependency Python 3.12 script.
 
-Read-only by design: `--fix-commands` prints exact `git update-index --chmod=+x`, two-step `git mv`, and `.gitattributes` commands without modifying any files.
+## What it catches before CI breaks
 
-## Install for Claude Code / Agent Skills
+- **Filename case collisions:** Two tracked files like `docs/README.md` and `docs/readme.md` that collide on Windows and macOS.
+- **Wrong letter case in imports and links:** Writing `import './Utils'` when the tracked file is actually `src/utils.ts` (also checks Python `open()`/`Path()`, Markdown links, Dockerfile `COPY`/`ADD`, and GitHub Actions paths).
+- **Non-executable scripts:** Files starting with `#!/bin/bash` or `#!/usr/bin/env python3` committed as mode `100644` on Windows, which fail with `Permission denied` on Linux.
+- **Windows CRLF line endings in `.sh` scripts:** Causes `bad interpreter` errors on Linux.
+- **Windows-forbidden filenames and long paths:** Names like `CON`, `AUX`, `NUL`, trailing dots/spaces, or paths that blow past Windows's `MAX_PATH` limit.
+- **Missing `.gitattributes` rules** for `.sh` files.
 
-**1. Agent Skills CLI (`npx skills`)**
+The script never modifies your files. Pass `--fix-commands` to get copy-pasteable `git update-index --chmod=+x` and `git mv` commands.
+
+## Install in Claude Code
 
 ```bash
+# Option 1: Skills CLI
 npx skills add aymrnlac/winlinux-parity
 ```
 
-**2. Claude Code Plugin Marketplace**
-
 ```text
+# Option 2: Inside Claude Code
 /plugin marketplace add aymrnlac/winlinux-parity
 /plugin install winlinux-parity@winlinux-parity
 ```
 
-**3. Manual Copy**
-
 ```bash
+# Option 3: Manual copy
 git clone https://github.com/aymrnlac/winlinux-parity.git
 cp -r winlinux-parity/skills/winlinux-parity ~/.claude/skills/winlinux-parity
 ```
 
-## CLI Usage
+## Run it yourself
+
+Run it against any git repository (or plain folder):
 
 ```bash
-python skills/winlinux-parity/scripts/parity.py [--root .] [--format text|json] [--prefix-len 60] [--fix-commands]
+python skills/winlinux-parity/scripts/parity.py --root . --fix-commands
 ```
 
-Exit codes: `0` when no `ERROR` findings exist, `1` on any `ERROR` finding, `2` on invalid CLI arguments.
-
-## Sample Output
-
-Verified output from running `parity.py --root . --fix-commands` against a fixture repository containing a case collision, a Windows reserved filename, a `100644` CRLF shell script, a case-mismatched TS import, and no `.gitattributes`:
+Sample output on a repo with common Windows-to-Linux traps:
 
 ```text
 winlinux-parity: scanned 6 file(s) via git-index (max path: 180 chars, prefix-len: 60)
@@ -68,9 +64,11 @@ winlinux-parity: scanned 6 file(s) via git-index (max path: 180 chars, prefix-le
 Summary: 5 error(s), 1 warning(s)
 ```
 
-## Development & Tests
+Options: `--format text|json`, `--prefix-len 60` (leaves room for the checkout directory length), `--fix-commands`. Exit codes: `0` clean, `1` errors found, `2` bad arguments.
 
-Tests construct isolated temporary git repositories via `git init` and `git update-index --add --cacheinfo` so every case-collision, mode-bit, CRLF, and Windows-reserved-name test runs identically on Windows and Linux CI:
+## Running the tests
+
+Tests create tiny temporary git repos using `git update-index`, so every check runs identically on Windows and Ubuntu CI:
 
 ```bash
 python -m unittest discover -s tests -v
@@ -78,4 +76,4 @@ python -m unittest discover -s tests -v
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
