@@ -6,6 +6,12 @@ Windows ignores uppercase vs lowercase filenames and doesn't care about Unix exe
 
 Works as a **Claude Code skill** or a standalone zero-dependency Python 3.12 script.
 
+## Video walkthrough
+
+Watch the 48-second toolkit explainer (`winlinux-parity` appears at `0:24` and `0:36`):
+
+https://github.com/user-attachments/assets/3174f9c0-a9b6-4846-af2a-9958787c93bb
+
 ## What it catches before CI breaks
 
 - **Filename case collisions:** Two tracked files like `docs/README.md` and `docs/readme.md` that collide on Windows and macOS.
